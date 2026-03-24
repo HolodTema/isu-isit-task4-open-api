@@ -2,11 +2,14 @@ import geocoder
 import requests
 from datetime import date
 
+
+
 def get_city_coordinates(city_name):
     city = geocoder.arcgis("Иркутск")
     latitude = city.json['lat']
     longitude = city.json['lng']
     return (latitude, longitude)
+
 
 
 # return today date in format yyyy-mm-dd
@@ -33,25 +36,26 @@ def request_sunrise_sunset_daylen_info(latitude, longitude, date):
     return (sunrise, sunset, day_len)
 
 
-# weatherapi.com - get current weather information using api key
-# you need to pass date in format yyyy-mm-dd from 2010-01-01 to today date
-def request_day_nigh_temperature(city, date):
-    url = "http://visual-crossing-weather.p.rapidapi.com/forecast"
-    api_key = "ac20b98b62mshdf210635efd8116p13b19ajsn40ba5e9150bc"
+
+# open-meteo API works without api_key etc.
+# pass date in format yyyy-mm-dd 
+def request_day_night_temperature(latitude, longitude, date):
+    url = "https://archive-api.open-meteo.com/v1/archive"
     params = {
-        "contentType": "json",
-        "unitGroup": "metric",
-        "aggregateHours": "24",
-        "location": city
+        "latitude": latitude,
+        "longitude": longitude,
+        "start_date": date,
+        "end_date": date,
+        "daily": "temperature_2m_max,temperature_2m_min",
+        "timezone": "auto"
     }
-    headers = {
-        "x-rapidapi-key": api_key,
-        "x-rapidapi-host": "visual-crossing-weather.p.rapidapi.com",
-        "Content-Type": "application/json"
-    }
-    response = requests.get(url, headers=headers, params=params)
+    response = requests.get(url, params=params)
     response.raise_for_status()
-    print(response.json())
+    
+    day_temperature = response.json()["daily"]["temperature_2m_max"][0]
+    night_temperature = response.json()["daily"]["temperature_2m_min"][0]
+    return (day_temperature, night_temperature)
+
 
 
 def main():
@@ -62,10 +66,14 @@ def main():
         sunrise, sunset, day_len = request_sunrise_sunset_daylen_info(latitude, longitude, today)
         print(f"Sunrise time: {sunrise} UTC")
         print(f"Sunset time: {sunset} UTC")
-        print(f"Day length: {day_len}")
+        print(f"Day length: {day_len}") 
+
+        day_temp, night_temp = request_day_night_temperature(latitude, longitude, "2025-03-24")
+        print(f"Day temperature: {day_temp}℃")
+        print(f"Night temperature: {night_temp}℃")
     except Exception as e:
         print(e)
-    request_day_nigh_temperature("Irkutsk", "2025-03-24")
+
 
 
 if __name__ == "__main__":
